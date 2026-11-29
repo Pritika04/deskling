@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('buddy', {
     return () => ipcRenderer.removeListener('updates:changed', listener);
   },
   getState: () => ipcRenderer.invoke('state:get'),
+  getStartup: () => ipcRenderer.invoke('startup:get'),
+  setStartup: enabled => ipcRenderer.invoke('startup:set', enabled),
   activity: () => ipcRenderer.send('buddy:activity'),
   getRest: () => ipcRenderer.invoke('buddy:rest'),
   onRest: callback => {

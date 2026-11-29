@@ -72,6 +72,10 @@
       <label>Your buddy<select id="avatar-choice"><option value="plant">Little sprout</option><option value="pineapple">Pineapple</option><option value="star">Star</option></select></label>
       <label>Palette<select id="palette"><option value="sage">Sage</option><option value="lavender">Lavender</option><option value="peach">Peach</option><option value="ocean">Ocean</option></select></label>
       <div class="color-row"><label>Custom accent <input id="accent" type="color" value="#789568"></label><button id="reset-accent" class="text-button">Use palette</button></div>
+      <div class="startup-setting">
+        <label class="startup-label"><input id="start-at-login" type="checkbox" disabled aria-describedby="startup-status"><span>Start Deskling when I sign in</span></label>
+        <p id="startup-status" class="muted small" role="status" aria-live="polite">Checking startup settings…</p>
+      </div>
       <div id="app-update" class="app-update">
         <div class="update-versions">
           <div class="update-version-row"><span>Installed</span><span id="app-version"></span></div>

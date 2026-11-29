@@ -88,6 +88,7 @@ function showView(view) {
   scroller.scrollTo(0, view === 'home' ? homeScroll : 0);
   if (view === 'collection') renderCollection();
   if (view === 'progress') progressView.render(state);
+  if (view === 'settings') refreshStartup();
   message('');
 }
 function refreshBanner() {
@@ -485,6 +486,31 @@ $('#remove-habit').addEventListener('click', async () => {
     if (result) { render(result); editing = null; showView('home'); }
   } finally { busy = false; }
 });
+let startupBusy = false;
+function renderStartup(info) {
+  $('#start-at-login').checked = info.enabled;
+  $('#start-at-login').disabled = startupBusy || !info.available;
+  $('#startup-status').textContent = info.message;
+}
+async function refreshStartup() {
+  if (startupBusy) return;
+  $('#start-at-login').disabled = true;
+  try { renderStartup(await window.buddy.getStartup()); }
+  catch { $('#startup-status').textContent = 'Could not read startup settings. Reopen Settings to try again.'; }
+}
+$('#start-at-login').addEventListener('change', async event => {
+  if (startupBusy) return;
+  startupBusy = true; event.target.disabled = true;
+  try { renderStartup(await window.buddy.setStartup(event.target.checked)); }
+  catch (error) {
+    try { renderStartup(await window.buddy.getStartup()); } catch { $('#start-at-login').checked = false; }
+    $('#startup-status').textContent = error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '');
+  } finally { startupBusy = false; await refreshStartupAfterChange(); }
+});
+async function refreshStartupAfterChange() {
+  try { const info = await window.buddy.getStartup(); $('#start-at-login').checked = info.enabled; $('#start-at-login').disabled = !info.available; }
+  catch { $('#start-at-login').disabled = true; }
+}
 $('#settings-toggle').addEventListener('click', () => { showView('settings'); $('#avatar-choice').focus({ preventScroll: true }); });
 $('#progress-toggle').addEventListener('click', () => { showView('progress'); ($('#progress-content').hidden ? $('#progress-add') : $('#progress-habit')).focus({ preventScroll: true }); });
 $('#name-form').addEventListener('submit', async event => {

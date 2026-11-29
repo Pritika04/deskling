@@ -6,6 +6,7 @@ const { Store } = require('./store');
 const { configureAppIdentity, APP_ID, DATA_FILE } = require('./app-identity');
 const { UpdateManager, ManualUpdateManager } = require('./updates');
 const { configureWorkspaces } = require('./workspaces');
+const { StartupManager } = require('./startup');
 const { avatarMovementArea, clampToArea } = require('./avatar-position');
 const { summary, mysteryStatus, graceNotice } = require('./renderer/domain');
 const makeTrayIcon = require('./tray-icon');
@@ -26,6 +27,7 @@ const { chooseGreeting, giftSize, chooseEncouragement, encouragements } = requir
 let avatar, popup, effects, tray, store, drag, resize;
 let quitting = false;
 let updates;
+let startup;
 let rolling = null;
 let stopReminders;
 let stopThoughts;
@@ -512,6 +514,12 @@ function registerIpc() {
     });
   }
   ipcMain.on('app:quit', event => { if (trusted(event)) app.quit(); });
+  for (const [channel, action] of Object.entries({ 'startup:get': () => startup.read(), 'startup:set': enabled => startup.set(enabled) })) {
+    ipcMain.handle(channel, (event, ...args) => {
+      if (!trusted(event) || event.sender !== popup.webContents) throw new Error('Unknown window.');
+      return action(...args);
+    });
+  }
   ipcMain.on('buddy:activity', (event, kind) => {
     if (!trusted(event)) return;
     const cursor = screen.getCursorScreenPoint();
@@ -709,6 +717,7 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId(APP_ID);
     if (process.platform === 'darwin') app.dock.hide();
     store = new Store(path.join(app.getPath('userData'), DATA_FILE));
+    startup = new StartupManager({ app, isolated: smokeTest });
     store.refreshRewards();
     const updateClient = app.isPackaged && process.platform === 'win32' && !smokeTest ? require('electron-updater').autoUpdater : null;
     updates = app.isPackaged && process.platform === 'darwin' && !smokeTest

@@ -1,8 +1,9 @@
-## Deskling 0.1.13
+## Deskling 0.1.14
 
-- Deskling no longer adds an icon to the Mac menu bar.
-- Click your desktop buddy to open your habits. Right-click it to open Deskling, pause reminders, or quit. The Quit action in Settings remains available.
-- Windows and Linux keep their existing tray icons.
+- Added **Settings → Start Deskling when I sign in**. Enable it once to have your buddy open automatically after signing in, including after a computer restart. Turn it off anytime.
+- Windows and Mac use system login items. Linux uses a per-user desktop autostart entry and preserves the original AppImage path.
+- Startup settings reflect changes made in your operating system. Mac approval requirements and registration failures are explained in Settings.
+- Development builds and isolated app checks never register Deskling to start automatically.
 
 Windows users can download and install this update from Settings. Mac users should download the matching DMG, quit Deskling, drag the new app into Applications, and choose **Replace**. Saved buddy data, habits, coins, and accessories are stored separately and stay with you. Linux updates remain manual.
 

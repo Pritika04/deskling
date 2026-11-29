@@ -23,6 +23,10 @@ h2 { font-size: 13px; font-weight: 650; margin: 0; }
 p { margin: 5px 0; }
 .muted { color: var(--muted); }
 .small { font-size: 10px; }
+.startup-setting { margin: 15px 0; }
+.startup-label { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12px; }
+.startup-label input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+#startup-status { margin: 6px 0 0 24px; }
 #progress h1 { margin-bottom: 17px; }
 .progress-habit-label { display: block; color: var(--muted); font-size: 11px; margin: 0 0 5px; }
 #progress-habit { margin: 0 0 12px; }

@@ -11,6 +11,7 @@ async function runShopSmoke({ avatar, popup, store, closeReward, hideEffects, br
   await new Promise(resolve => setTimeout(resolve, 120));
   const aligned = await popup.webContents.executeJavaScript("(() => { const input = document.querySelector('#rename-buddy').getBoundingClientRect(), button = document.querySelector('#rename-form button').getBoundingClientRect(); return Math.abs(input.top - button.top) < 1 && Math.abs(input.bottom - button.bottom) < 1; })()");
   if (!aligned) throw new Error('Save name must align with the name field');
+  if (!await popup.webContents.executeJavaScript("(async () => { const info = await window.buddy.getStartup(); return !info.available && !info.enabled && document.querySelector('#start-at-login').disabled && document.querySelector('#startup-status').textContent.includes('installed app'); })()")) throw new Error('Isolated app checks must never change computer startup settings');
   fs.writeFileSync(path.join(captureDir, 'settings-preview.png'), (await popup.webContents.capturePage()).toPNG());
   await popup.webContents.executeJavaScript("document.querySelector('#back-home').click()");
   await popup.webContents.executeJavaScript(`(async () => {
