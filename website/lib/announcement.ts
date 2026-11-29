@@ -1,8 +1,8 @@
 // Update this small note when there is something new to share.
 export const announcement = {
-  label: "New: three little buddies",
-  title: "Three new little faces",
-  description: "Meet mushroom, cloud, and strawberry—now yours to unlock with coins. Already have Deskling? Update to meet them.",
-  linkLabel: "Meet the buddies",
+  label: "New: automatic startup",
+  title: "Your buddy, ready for your day",
+  description: "Deskling can now open automatically after you sign in, including after a restart. Update to 0.1.14, then enable “Start Deskling when I sign in” in Settings.",
+  linkLabel: "Get the latest Deskling",
   href: "#downloads",
 };
