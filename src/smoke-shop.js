@@ -117,7 +117,7 @@ async function runShopSmoke({ avatar, popup, store, closeReward, hideEffects, br
   }
   const habit = store.addHabit({ name: 'Repair check', type: 'checkbox' });
   const repairFixture = store.snapshot();
-  repairFixture.habits = [habit];
+  repairFixture.habits = [{ ...habit, createdDay: shiftDay(today, -5) }];
   repairFixture.days = Object.fromEntries([-5, -4, -3].map(offset => [shiftDay(today, offset), [{ ...habit, amount: 1 }]]));
   Object.assign(repairFixture.collection, { coins: 10, repairs: [], earnings: [], rewardedDays: [-5, -4, -3].map(offset => shiftDay(today, offset)), milestones: [`${shiftDay(today, -5)}:3`] });
   store.commit(repairFixture); broadcast();

@@ -23,6 +23,19 @@ h2 { font-size: 13px; font-weight: 650; margin: 0; }
 p { margin: 5px 0; }
 .muted { color: var(--muted); }
 .small { font-size: 10px; }
+.habit-repeat { border: 0; padding: 0; margin: 16px 0; }
+.habit-repeat legend { font-size: 11px; padding: 0; }
+.habit-repeat select { margin-top: 6px; }
+.schedule-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin: 10px 0; }
+.schedule-days button { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 9px; background: var(--cream); font-size: 11px; color: var(--muted); }
+.schedule-days button:hover { background: color-mix(in srgb, var(--accent) 10%, var(--cream)); }
+.schedule-days button[aria-pressed=true] { border-color: color-mix(in srgb, var(--accent) 35%, var(--cream)); background: color-mix(in srgb, var(--accent) 18%, var(--cream)); color: var(--ink); }
+#schedule-start { max-width: 180px; display: block; }
+#schedule-preview { margin: 8px 0 0; line-height: 1.7; }
+#all-habits-toggle { display: block; margin: 8px 0 0 auto; color: var(--muted); }
+.all-habit-row { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 13px; margin: 12px 0; background: var(--cream); border-radius: 14px; }
+.all-habit-row strong { font-size: 12px; font-weight: 550; }
+.all-habit-row span { font-size: 10px; color: var(--muted); }
 .startup-setting { margin: 15px 0; }
 .startup-label { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: 12px; }
 .startup-label input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }

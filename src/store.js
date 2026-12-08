@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { localDay, todayEntries, daySummary, mysteryStatus, summary, milestoneDays } = require('./renderer/domain');
+const { localDay, todayEntries, daySummary, mysteryStatus, summary, milestoneDays, isHabitDue } = require('./renderer/domain');
 const { chooseSurprise } = require('./mystery');
 const { catalog, availableBuddies } = require('./renderer/wardrobe');
 const { initialCollection, validateCollection, validateOutfit, accrueCoins, migrateEconomy } = require('./collection');
@@ -34,6 +34,10 @@ function initialState() {
 }
 
 function validateHabit(habit) {
+  const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && localDay(new Date(`${day}T12:00:00`)) === day;
+  const validSchedule = schedule => schedule && (schedule.mode === 'daily' || ['weekly', 'fortnightly'].includes(schedule.mode) && validDay(schedule.start) && Array.isArray(schedule.days) && schedule.days.length > 0 && schedule.days.length <= 7 && new Set(schedule.days).size === schedule.days.length && schedule.days.every(day => Number.isInteger(day) && day >= 0 && day <= 6));
+  if (habit?.schedule !== undefined && !validSchedule(habit.schedule)) throw new Error('Choose at least one weekday and a valid starting date.');
+  if (habit?.scheduleHistory !== undefined && (!Array.isArray(habit.scheduleHistory) || habit.scheduleHistory.some((item, index, items) => !item || !validDay(item.from) || !validSchedule(item.schedule) || index > 0 && items[index - 1].from >= item.from))) throw new Error('Invalid habit schedule history.');
   if (!habit || typeof habit.id !== 'string' || !habit.id || typeof habit.name !== 'string' || !habit.name.trim() || habit.name.length > 80 ||
       !TYPES.includes(habit.type) || !Number.isFinite(habit.goal) || habit.goal <= 0 ||
       (habit.type === 'checkbox' && habit.goal !== 1) || (habit.type === 'percent' && habit.goal > 100) ||
@@ -207,13 +211,16 @@ class Store {
   }
 
   syncToday(next) {
-    next.days[localDay(this.now(), next.settings.dayStartHour)] = todayEntries(next, this.now());
+    const day = localDay(this.now(), next.settings.dayStartHour);
+    const due = todayEntries(next, this.now()), ids = new Set(due.map(entry => entry.id));
+    next.days[day] = [...due, ...(next.days[day] || []).filter(entry => !ids.has(entry.id) && next.habits.some(habit => habit.id === entry.id && !habit.archived))];
   }
 
-  addHabit({ name, type, goal, reminderTimes = [], reminder = null, unit = '' }) {
+  addHabit({ name, type, goal, reminderTimes = [], reminder = null, unit = '', schedule = { mode: 'daily' } }) {
     if (!['count', 'checkbox', 'minutes'].includes(type)) throw new Error('Choose count, check off, or minutes.');
     const habit = { id: randomUUID(), name: typeof name === 'string' ? name.trim() : name, type, goal: type === 'checkbox' ? 1 : type === 'percent' ? 100 : goal, reminderTimes, reminder, unit: typeof unit === 'string' ? unit.trim() : unit, archived: false, createdDay: localDay(this.now(), this.state.settings.dayStartHour) };
     validateHabit(habit);
+    habit.schedule = structuredClone(schedule); validateHabit(habit);
     const next = this.snapshot();
     next.habits.push(habit);
     this.syncToday(next);
@@ -221,19 +228,28 @@ class Store {
     return structuredClone(habit);
   }
 
-  editHabit(id, { name, type, goal, reminderTimes = [], reminder = null, unit = '' }) {
+  editHabit(id, { name, type, goal, reminderTimes = [], reminder = null, unit = '', schedule }) {
     if (!['count', 'checkbox', 'minutes'].includes(type)) throw new Error('Choose count, check off, or minutes.');
     const next = this.snapshot();
     const habit = next.habits.find(item => item.id === id && !item.archived);
     if (!habit) throw new Error('Habit not found.');
     const previousType = habit.type;
+    const day = localDay(this.now(), next.settings.dayStartHour);
+    if (schedule !== undefined && JSON.stringify(schedule) !== JSON.stringify(habit.schedule || { mode: 'daily' })) {
+      habit.scheduleHistory ||= [{ from: habit.createdDay || '1970-01-01', schedule: structuredClone(habit.schedule || { mode: 'daily' }) }];
+      habit.scheduleHistory = habit.scheduleHistory.filter(item => item.from < day);
+      habit.scheduleHistory.push({ from: day, schedule: structuredClone(schedule) });
+      habit.schedule = structuredClone(schedule);
+    }
     Object.assign(habit, { name: typeof name === 'string' ? name.trim() : name, type, goal: type === 'checkbox' ? 1 : type === 'percent' ? 100 : goal, reminderTimes, reminder, unit: typeof unit === 'string' ? unit.trim() : unit });
     validateHabit(habit);
     this.syncToday(next);
     const entry = next.days[localDay(this.now(), next.settings.dayStartHour)].find(item => item.id === id);
-    const amount = previousType === type ? type === 'minutes' ? entry.amount : Math.min(entry.amount, habit.goal) : 0;
-    Object.assign(entry, habit, { amount });
-    if (previousType !== type) delete entry.halfwayCelebrated;
+    if (entry) {
+      const amount = previousType === type ? type === 'minutes' ? entry.amount : Math.min(entry.amount, habit.goal) : 0;
+      Object.assign(entry, habit, { amount });
+      if (previousType !== type) delete entry.halfwayCelebrated;
+    }
     return this.commit(next);
   }
 
@@ -286,7 +302,7 @@ class Store {
     const next = this.snapshot();
     const selected = chooseSurprise(next.mystery, this.random);
     const record = next.mystery.days[status.day] || { claimedIds: [], claims: [] };
-    record.claimedIds = [...new Set([...record.claimedIds, ...next.habits.filter(habit => !habit.archived).map(habit => habit.id)])];
+    record.claimedIds = [...new Set([...record.claimedIds, ...next.habits.filter(habit => !habit.archived && isHabitDue(habit, status.day)).map(habit => habit.id)])];
     record.claims.push(selected.item); next.mystery.days[status.day] = record;
     next.mystery.usedIds = selected.usedIds; next.mystery.lastType = selected.lastType;
     return { opened: true, item: selected.item, state: this.commit(next) };
@@ -303,6 +319,7 @@ class Store {
     if (!habit) throw new Error('Habit not found.');
     if (replace && habit.type !== 'minutes') throw new Error('Only minute totals can be edited directly.');
     const day = localDay(this.now(), next.settings.dayStartHour);
+    if (!isHabitDue(habit, day)) throw new Error('This habit is not scheduled for today.');
     this.syncToday(next);
     const entry = next.days[day].find(item => item.id === habitId);
     const before = entry.amount;
@@ -310,7 +327,7 @@ class Store {
     const halfway = !entry.halfwayCelebrated && before < entry.goal / 2 && entry.amount >= entry.goal / 2 && entry.amount < entry.goal;
     if (entry.amount >= entry.goal / 2) entry.halfwayCelebrated = true;
     const completed = before < entry.goal && entry.amount >= entry.goal;
-    const allComplete = daySummary(next.days[day]).allComplete;
+    const allComplete = daySummary(todayEntries(next, this.now())).allComplete;
     const treatEligible = completed && !allComplete && !entry.treatEarned;
     if (completed) entry.treatEarned = true;
     const result = {

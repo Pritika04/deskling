@@ -1,9 +1,10 @@
-## Deskling 0.1.14
+## Deskling 0.1.15
 
-- Added **Settings → Start Deskling when I sign in**. Enable it once to have your buddy open automatically after signing in, including after a computer restart. Turn it off anytime.
-- Windows and Mac use system login items. Linux uses a per-user desktop autostart entry and preserves the original AppImage path.
-- Startup settings reflect changes made in your operating system. Mac approval requirements and registration failures are explained in Settings.
-- Development builds and isolated app checks never register Deskling to start automatically.
+- Habits can now repeat every day, on selected weekdays, or every other week. Choose weekdays and a starting date, with a readable schedule preview.
+- Today's cards, reminders, completion rewards, and progress views follow each habit's schedule. Days with nothing scheduled preserve your streak without earning coins or presents.
+- A small **All habits** link keeps every habit accessible for editing, including habits that are not due today.
+- Schedule edits preserve earlier history, and existing habits remain daily until you change them.
+- Weekday buttons use small rounded squares with soft selected-day highlights.
 
 Windows users can download and install this update from Settings. Mac users should download the matching DMG, quit Deskling, drag the new app into Applications, and choose **Replace**. Saved buddy data, habits, coins, and accessories are stored separately and stay with you. Linux updates remain manual.
 

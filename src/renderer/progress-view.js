@@ -10,6 +10,7 @@ window.createProgressView = function ({ getState, onAdd }) {
   function detail(point) {
     const label = dates(point.start, point.end);
     if (point.future) return `${label} · Yet to come.`;
+    if (point.start === point.end && !HabitDomain.isHabitDue(model.habit, point.start)) return `${label} · Not scheduled.`;
     if (point.untracked) return `${label} · No comparable history yet.`;
     if (range === 'quarter') return `${label} · Goal met on ${point.completed} ${point.completed === 1 ? 'day' : 'days'} this month${point.end >= model.today ? ' so far' : ''}${model.habit.type === 'minutes' ? ` · ${amount(point.total)} in total` : ''}. Open this month to see its days.`;
     if (model.habit.type === 'checkbox') return `${label} · ${point.completed ? 'Completed.' : 'Not checked off.'}`;

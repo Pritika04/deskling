@@ -40,7 +40,7 @@
         const entry = previous?.day === day ? previous.entry : null;
         const config = previous?.entry || habit;
         const future = day > today;
-        const tracked = day >= first && compatible(config, habit);
+        const tracked = day >= first && compatible(config, habit) && domain.isHabitDue(habit, day);
         const eligible = tracked && !future;
         const amount = eligible && entry ? entry.amount : 0;
         const goal = config.goal;

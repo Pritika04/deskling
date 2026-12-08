@@ -87,18 +87,26 @@
       <button id="settings-done" class="primary view-done" type="button">Back to my habits</button>
       <button id="quit-app" class="text-button quit-app" type="button">Quit Deskling</button>
     </section>
+    <section id="all-habits" hidden aria-labelledby="all-habits-title"><h1 id="all-habits-title">All your little habits.</h1><p class="muted small">Your daily, weekly, and every-other-week rhythms. Tap one to edit.</p><div id="all-habits-list"></div><button id="all-add-habit" class="text-button" type="button">+ Add habit</button></section>
     <section id="today" data-home>
-      <div id="empty"><div class="empty-mark" aria-hidden="true">✦</div><h2>One small thing at a time.</h2><p class="muted">Choose something that feels good for you.</p><button id="first-habit" class="primary">Add your first habit</button></div>
+      <div id="empty"><div class="empty-mark" aria-hidden="true">✦</div><h2 id="empty-title">One small thing at a time.</h2><p id="empty-description" class="muted">Choose something that feels good for you.</p><button id="first-habit" class="primary">Add your first habit</button></div>
       <div id="habit-section" hidden><div class="section-heading"><h2 id="pending-title">Habits</h2><button id="add-habit" class="text-button">+ Add habit</button></div><div id="habit-list"></div><button id="mystery-invite" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C3 7 7 0 12 7Zm0 0c9 0 5-7 0 0Z"/></svg><span>A little surprise for you</span><span>Open</span></button></div>
+      <button id="all-habits-toggle" class="text-button" type="button" hidden>All habits</button>
     </section>
     <section id="editor" hidden>
       <h2 id="form-title">A small new habit</h2>
       <form id="habit-form">
         <label>What would you like to do?<input id="habit-name" maxlength="80" required placeholder="e.g. Drink water" autocomplete="off"></label>
+        <fieldset class="habit-repeat"><legend>Repeat</legend>
+          <select id="habit-repeat" aria-label="Habit repeat schedule"><option value="daily">Every day</option><option value="weekly">Selected days</option><option value="fortnightly">Every other week</option></select>
+          <div id="schedule-days" class="schedule-days" role="group" aria-label="Repeat on these weekdays" hidden><button type="button" data-weekday="1" aria-label="Monday" aria-pressed="false">M</button><button type="button" data-weekday="2" aria-label="Tuesday" aria-pressed="false">T</button><button type="button" data-weekday="3" aria-label="Wednesday" aria-pressed="false">W</button><button type="button" data-weekday="4" aria-label="Thursday" aria-pressed="false">T</button><button type="button" data-weekday="5" aria-label="Friday" aria-pressed="false">F</button><button type="button" data-weekday="6" aria-label="Saturday" aria-pressed="false">S</button><button type="button" data-weekday="0" aria-label="Sunday" aria-pressed="false">S</button></div>
+          <label id="schedule-start-label" hidden>Starting on<input id="schedule-start" type="date"></label>
+          <p id="schedule-preview" class="muted small" aria-live="polite">Every day</p>
+        </fieldset>
         <fieldset class="type-fieldset"><legend>What should logging look like?</legend><input id="habit-type" type="hidden" value="count">
           <div class="type-options">
             <button type="button" data-type="count" aria-pressed="true"><strong>Count things</strong><small>Water, pages, stretches</small></button>
-            <button type="button" data-type="checkbox" aria-pressed="false"><strong>Just check it off</strong><small>One thing, once a day</small></button>
+            <button type="button" data-type="checkbox" aria-pressed="false"><strong>Just check it off</strong><small>One thing, one check</small></button>
             <button type="button" data-type="minutes" aria-pressed="false"><strong>Spend some time</strong><small>Walking, reading, rest</small></button>
           </div>
         </fieldset>

@@ -1,5 +1,5 @@
 'use strict';
-const { localDay, todayEntries } = require('./renderer/domain');
+const { localDay, todayEntries, isHabitDue } = require('./renderer/domain');
 const reminderTemplates = require('../content/reminders.json');
 
 class ReminderMessages {
@@ -26,6 +26,7 @@ function dueReminders(state, now = new Date()) {
   const entries = todayEntries(state, now);
   const due = [];
   for (const habit of state.habits.filter(item => !item.archived)) {
+    if (!isHabitDue(habit, localDay(now, state.settings.dayStartHour))) continue;
     if (entries.find(entry => entry.id === habit.id)?.amount >= habit.goal) continue;
     const reminder = habit.reminder;
     let slots = habit.reminderTimes || [];
@@ -50,7 +51,7 @@ function processReminders(store, notify, now = new Date()) {
     const state = store.snapshot();
     const habit = state.habits.find(item => item.id === queued.habitId && !item.archived);
     const entry = todayEntries(state, now).find(item => item.id === queued.habitId);
-    if (!habit || queued.day !== localDay(now) || clock - Number(queued.slot.split(':')[1]) > 15 || (entry?.amount || 0) >= habit.goal) {
+    if (!habit || !isHabitDue(habit, localDay(now, state.settings.dayStartHour)) || queued.day !== localDay(now) || clock - Number(queued.slot.split(':')[1]) > 15 || (entry?.amount || 0) >= habit.goal) {
       store.removeReminder(queued.habitId, queued.slot); continue;
     }
     if (notify(habit) !== false) store.removeReminder(queued.habitId, queued.slot);

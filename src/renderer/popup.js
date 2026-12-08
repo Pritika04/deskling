@@ -78,6 +78,7 @@ function showView(view) {
   $('#welcome').hidden = view !== 'welcome';
   $('#collection').hidden = view !== 'collection';
   $('#progress').hidden = view !== 'progress';
+  $('#all-habits').hidden = view !== 'all-habits';
   document.querySelector('footer').hidden = ['reward', 'welcome'].includes(view);
   $('#settings-toggle').hidden = view !== 'home'; $('#back-home').hidden = view === 'home';
   $('#shop-toggle').hidden = view !== 'home';
@@ -88,6 +89,7 @@ function showView(view) {
   scroller.scrollTo(0, view === 'home' ? homeScroll : 0);
   if (view === 'collection') renderCollection();
   if (view === 'progress') progressView.render(state);
+  if (view === 'all-habits') renderAllHabits();
   if (view === 'settings') refreshStartup();
   message('');
 }
@@ -178,6 +180,12 @@ function render(next = state) {
   renderedDay = data.today;
   $('#date').textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${data.today}T12:00:00`));
   const habits = HabitDomain.orderedHabits(state, now);
+  const hasHabits = state.habits.some(habit => !habit.archived);
+  $('#all-habits-toggle').hidden = !hasHabits;
+  $('#empty-title').textContent = hasHabits ? 'A little breathing room.' : 'One small thing at a time.';
+  $('#empty-description').textContent = hasHabits ? 'Nothing scheduled today. Your habits will be here when it’s time.' : 'Choose something that feels good for you.';
+  $('#first-habit').textContent = hasHabits ? '+ Add habit' : 'Add your first habit';
+  if (currentView === 'all-habits') renderAllHabits();
   const completedIds = new Set(habits.filter(habit => (data.entries.find(entry => entry.id === habit.id)?.amount || 0) >= habit.goal).map(habit => habit.id));
   $('#empty').hidden = habits.length > 0;
   $('#habit-section').hidden = habits.length === 0;
@@ -425,7 +433,7 @@ function typeChanged() {
   $('#goal-label').textContent = type === 'minutes' ? 'How many minutes would you like to make time for?' : 'How many each day?';
   $('#goal-help').textContent = type === 'minutes' ? 'Set a gentle daily aim. You can enter and edit your actual minutes anytime.' : 'For example, 8 glasses of water. Each tap logs one glass.';
   document.querySelectorAll('[data-type]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.type === type)));
-  previewHabit();
+  previewHabit(); scheduleChanged();
 }
 function previewHabit() {
   const type = $('#habit-type').value;
@@ -456,9 +464,45 @@ function openEditor(habit = null) {
   $('#reminder-mode').value = habit?.reminder?.mode || (habit?.reminderTimes?.length ? 'daily' : 'off');
   $('#reminder-time').value = habit?.reminder?.time || habit?.reminderTimes?.[0] || '09:00'; $('#reminder-until').value = habit?.reminder?.until || '20:00'; $('#reminder-frequency').value = habit?.reminder?.everyMinutes || 120;
   $('#remove-habit').hidden = !habit; $('#edit-note').hidden = !habit;
+  $('#habit-repeat').value = habit?.schedule?.mode || 'daily';
+  $('#schedule-start').value = habit?.schedule?.start || HabitDomain.localDay(new Date(), state.settings.dayStartHour);
+  document.querySelectorAll('[data-weekday]').forEach(button => button.setAttribute('aria-pressed', String((habit?.schedule?.days || [new Date().getDay()]).includes(Number(button.dataset.weekday)))));
+  scheduleChanged();
   typeChanged(); reminderChanged(); $('#habit-name').focus({ preventScroll: true });
 }
 $('#first-habit').addEventListener('click', () => openEditor()); $('#add-habit').addEventListener('click', () => openEditor());
+$('#all-add-habit').addEventListener('click', () => openEditor());
+$('#all-habits-toggle').addEventListener('click', () => showView('all-habits'));
+function renderAllHabits() {
+  const list = $('#all-habits-list'); list.replaceChildren();
+  for (const habit of state.habits.filter(item => !item.archived)) {
+    const button = node('button', undefined, 'all-habit-row'); button.type = 'button';
+    button.append(node('strong', habit.name), node('span', HabitDomain.scheduleLabel(habit.schedule)));
+    button.addEventListener('click', () => openEditor(habit)); list.append(button);
+  }
+}
+function draftSchedule() {
+  const mode = $('#habit-repeat').value;
+  return mode === 'daily' ? { mode } : { mode, days: [...document.querySelectorAll('[data-weekday][aria-pressed=true]')].map(button => Number(button.dataset.weekday)), start: mode === 'fortnightly' ? $('#schedule-start').value : state.habits.find(habit => habit.id === editing)?.schedule?.start || HabitDomain.localDay(new Date(), state.settings.dayStartHour) };
+}
+function scheduleChanged() {
+  const schedule = draftSchedule();
+  $('#schedule-days').hidden = schedule.mode === 'daily';
+  $('#schedule-start-label').hidden = schedule.mode !== 'fortnightly';
+  $('#schedule-start').required = schedule.mode === 'fortnightly';
+  $('#schedule-start').disabled = schedule.mode !== 'fortnightly';
+  $('#schedule-preview').textContent = schedule.mode !== 'daily' && !schedule.days.length ? 'Choose the days that fit your rhythm.' : HabitDomain.scheduleLabel(schedule);
+  if (schedule.mode === 'fortnightly' && schedule.days.length && /^\d{4}-\d{2}-\d{2}$/.test(schedule.start)) {
+    let first = schedule.start;
+    for (let i = 0; i < 14 && !HabitDomain.isHabitDue({ schedule }, first); i++) first = HabitDomain.shiftDay(first, 1);
+    $('#schedule-preview').textContent += ` · starting ${new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${first}T12:00:00`))}`;
+  }
+  $('#goal-label').textContent = $('#habit-type').value === 'minutes' ? schedule.mode === 'daily' ? 'How many minutes each day?' : 'How many minutes each time?' : schedule.mode === 'daily' ? 'How many each day?' : 'How many each time?';
+  if ($('#habit-type').value === 'minutes') $('#goal-help').textContent = 'Set a gentle aim for each scheduled day. You can enter and edit your actual minutes anytime.';
+}
+$('#habit-repeat').addEventListener('change', scheduleChanged);
+$('#schedule-start').addEventListener('change', scheduleChanged);
+document.querySelectorAll('[data-weekday]').forEach(button => button.addEventListener('click', () => { button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')); scheduleChanged(); }));
 $('#cancel-edit').addEventListener('click', () => { editing = null; showView('home'); });
 $('#habit-type').addEventListener('change', typeChanged);
 document.querySelectorAll('[data-type]').forEach(button => button.addEventListener('click', () => {
@@ -475,6 +519,8 @@ $('#habit-form').addEventListener('submit', async event => {
   const reminder = mode === 'off' ? null : { mode, time: $('#reminder-time').value };
   if (mode === 'repeat') Object.assign(reminder, { everyMinutes: Number($('#reminder-frequency').value), until: $('#reminder-until').value });
   const data = { name: $('#habit-name').value.trim(), type: $('#habit-type').value, goal: Number($('#habit-goal').value), unit: $('#habit-type').value === 'count' ? $('#habit-unit').value : '', reminder };
+  data.schedule = draftSchedule();
+  if (data.schedule.mode !== 'daily' && !data.schedule.days.length) { message('Choose at least one weekday.'); return; }
   busy = true;
   try { const result = await perform(() => editing ? window.buddy.editHabit(editing, data) : window.buddy.addHabit(data));
     if (result) { render(result); editing = null; showView('home'); }
